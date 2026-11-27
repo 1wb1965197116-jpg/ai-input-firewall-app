@@ -1,62 +1,46 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
   <title>AI Input Firewall</title>
+  <style>
+    body{font:16px Arial,sans-serif;background:#101827;color:#f8fafc;padding:24px}
+    main{max-width:760px;margin:auto}
+    textarea{width:100%;min-height:140px;padding:12px;box-sizing:border-box;border-radius:8px}
+    button{padding:11px 16px;background:#2563eb;color:white;border:0;border-radius:8px;margin:10px 0}
+    #status{white-space:pre-wrap;background:#1e293b;padding:14px;border-radius:8px}
+    .note{color:#cbd5e1;font-size:14px}
+  </style>
 </head>
 <body>
-
-<h2>AI Firewall Active</h2>
-
-<input id="input" placeholder="Paste here" style="width:300px; padding:10px;">
-<button onclick="submit()">Submit</button>
-
-<div id="status">Waiting for input...</div>
-
-<script src="firewall.js"></script>
-
+<main>
+  <h1>AI Input Firewall</h1>
+  <p class="note">Checks text for suspicious instruction patterns and removes invisible control characters. This is a heuristic warning tool, not a security boundary.</p>
+  <label for="input">Text to inspect</label>
+  <textarea id="input" placeholder="Paste text here..."></textarea>
+  <button id="submit">Inspect input</button>
+  <div id="status" role="status">Waiting for input...</div>
+</main>
+<script src="/firewall.js"></script>
 <script>
-/* =========================
-   PASTE DEBUG (optional)
-========================= */
-document.addEventListener("paste", function(e) {
-  console.log("PASTE DETECTED:", e.clipboardData.getData("text"));
-});
-
-/* =========================
-   SUBMIT FLOW
-========================= */
-function submit() {
-  let val = document.getElementById("input").value;
-
-  // Use your SDK if available
-  if (window.AIInputFirewall) {
-    val = window.AIInputFirewall.clean(val);
-  }
-
-  document.getElementById("status").innerText =
-    "Submitted (cleaned): " + val;
+const input = document.getElementById("input");
+const status = document.getElementById("status");
+function inspect() {
+  const result = window.AIInputFirewall.inspect(input.value);
+  input.value = result.cleanedText;
+  status.textContent = result.flagged
+    ? "Review required. Possible patterns detected:\n• " + result.findings.join("\n• ") + "\n\n" + result.note
+    : "No listed patterns detected. This does not prove the text is safe.\n\n" + result.note;
 }
-
-/* =========================
-   LIVE AUTO CLEAN (optional UX)
-========================= */
-document.getElementById("input").addEventListener("input", function (e) {
-  let val = e.target.value;
-
-  if (window.AIInputFirewall) {
-    let cleaned = window.AIInputFirewall.clean(val);
-
-    if (val !== cleaned) {
-      e.target.value = cleaned;
-      document.getElementById("status").innerText =
-        "Dirty input detected → auto cleaned";
-    } else {
-      document.getElementById("status").innerText =
-        "Clean input ✔";
-    }
-  }
+document.getElementById("submit").addEventListener("click", inspect);
+input.addEventListener("input", () => {
+  const result = window.AIInputFirewall.inspect(input.value);
+  status.textContent = result.flagged
+    ? "Potentially suspicious text detected: " + result.findings.join(", ")
+    : "Input received. Press Inspect input for a full review.";
 });
 </script>
-
 </body>
 </html>
